@@ -2,7 +2,8 @@
 // Usage : node scripts/offline-manifest.mjs   (à relancer après chaque ajout d’œuvres)
 import { readdirSync, statSync, writeFileSync, readFileSync, existsSync } from 'node:fs';
 import { createHash } from 'node:crypto';
-const root = new URL('..', import.meta.url).pathname;
+import { fileURLToPath } from 'node:url';
+const root = fileURLToPath(new URL('..', import.meta.url)).replace(/\\/g, '/');
 const size = f => statSync(root + f).size;
 const list = d => readdirSync(root + d).filter(f => /\.(jpe?g|png|webp)$/i.test(f)).sort().map(f => d + '/' + f);
 const core = ['index.html', 'app.js', 'offline.js', 'catalog.js', 'catalog2.js', 'catalog3.js', 'meta.js', 'recognizer.js',

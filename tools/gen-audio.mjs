@@ -7,9 +7,9 @@
  * Incrémental : audio/manifest.json garde un hash du texte de chaque slide ;
  * seules les slides nouvelles ou modifiées sont régénérées (nouvelles œuvres comprises).
  */
-import fs from 'node:fs'; import path from 'node:path'; import crypto from 'node:crypto'; import vm from 'node:vm';
+import fs from 'node:fs'; import path from 'node:path'; import crypto from 'node:crypto'; import vm from 'node:vm'; import { fileURLToPath } from 'node:url';
 
-const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const args = process.argv.slice(2), opt = k => { const i = args.indexOf(k); return i < 0 ? null : args[i + 1]; };
 const DRY = args.includes('--dry');
 const MANIFEST = path.join(ROOT, 'audio', 'manifest.json');

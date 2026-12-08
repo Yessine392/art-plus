@@ -1,0 +1,19 @@
+{
+ "voice": "6vTyAgAT8PncODBcLjRf",
+ "model": "eleven_multilingual_v2",
+ "works": {
+  "holbein-ambassadors": [
+   "1428fd6da2",
+   "1d0eb3e912",
+   "656144740d",
+   "fe88fdfccb",
+   "9d79320137",
+   "6a9b2d7892",
+   "72cfcc7fb9",
+   "9056aa255e",
+   "a49b448170",
+   "525bae1355",
+   "bcf09c0e3b"
+  ]
+ }
+}
