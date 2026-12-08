@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Art+ · Scanner un tableau</title>
-<meta name="claude:search" content="Art+ est une application web qui reconnaît parmi 50 chefs-d’œuvre un tableau photographié, sans intelligence artificielle, grâce à la vision par ordinateur classique, puis raconte son histoire en slides façon stories Instagram avec des zooms animés sur les détails. On scanne une œuvre ou on choisit dans la collection, puis on fait défiler les slides. Interface sombre et immersive, typographie serif élégante, accents vermillon.">
+<meta name="claude:search" content="Art+ est une application web qui reconnaît parmi 100 chefs-d’œuvre un tableau photographié, sans intelligence artificielle, grâce à la vision par ordinateur classique, puis raconte son histoire en slides façon stories Instagram avec des zooms animés sur les détails. On scanne une œuvre ou on choisit dans la collection, puis on fait défiler les slides. Interface sombre et immersive, typographie serif élégante, accents vermillon.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b0b0d">
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-512.png">
@@ -83,6 +83,17 @@ h2{font:400 clamp(32px,4.4vw,48px)/1.05 var(--serif);letter-spacing:-.01em;margi
 .how svg{width:100%;height:120px;display:block;margin-bottom:14px}
 .how h3{font:400 26px/1.1 var(--serif);margin:0 0 8px}
 .how p{margin:0;color:var(--mute);font-size:15px}
+[hidden]{display:none!important}
+.off{background:var(--card);border-radius:18px;padding:24px;max-width:760px}
+.offbar{height:8px;border-radius:99px;background:var(--line);overflow:hidden;margin-bottom:16px;--p:0%}
+.offbar i{display:block;height:100%;width:var(--p);background:var(--acc);border-radius:99px;transition:width .3s}
+.off[data-state=done] .offbar i{background:#2e9d5b}
+.off[data-state=unsupported] .offbar{display:none}
+.off p{margin:0 0 16px;color:var(--mute)}.off p b{color:var(--ink);font-weight:600}
+.offact{display:flex;gap:10px;flex-wrap:wrap}
+.top nav:has(#netPill:not([hidden])) a[href="#sans-ia"]{display:none}
+.netpill{white-space:nowrap;display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;padding:6px 10px;border-radius:99px;background:var(--card);color:var(--mute)}
+.netpill::before{content:"";width:8px;height:8px;border-radius:99px;background:#d9a400}
 footer{border-top:1px solid var(--line);padding:28px 0 calc(28px + env(safe-area-inset-bottom));color:var(--mute);font-size:14px}
 /* ===== Scanner ===== */
 .sheet{position:fixed;inset:0;z-index:20;background:#060607;color:#f3f2ef;display:none;flex-direction:column}
@@ -187,7 +198,7 @@ footer{border-top:1px solid var(--line);padding:28px 0 calc(28px + env(safe-area
 <body>
 <header class="top"><div class="wrap">
   <a class="logo" href="#accueil" aria-label="Art+ accueil">Art<b>+</b></a>
-  <nav><a href="#collection" class="hide">Collection</a><a href="#sans-ia">Sans IA</a><a href="#scan" class="btn pri" style="min-height:40px;padding:0 16px;color:#fff">Scanner</a></nav>
+  <nav><span class="netpill" id="netPill" hidden>Hors ligne</span><a href="#collection" class="hide">Collection</a><a href="#sans-ia">Sans IA</a><a href="#scan" class="btn pri" style="min-height:40px;padding:0 16px;color:#fff">Scanner</a></nav>
 </div></header>
 
 <main id="accueil">
@@ -210,7 +221,7 @@ footer{border-top:1px solid var(--line);padding:28px 0 calc(28px + env(safe-area
 
   <section class="band" id="collection"><div class="wrap">
     <div class="bar">
-      <div><h2>La collection</h2><p class="sub" style="margin:0" id="count">50 chefs-d’œuvre déjà racontés, de Van Eyck à Klimt. Touche une œuvre pour lancer son histoire.</p></div>
+      <div><h2>La collection</h2><p class="sub" style="margin:0" id="count">100 chefs-d’œuvre déjà racontés, de Giotto à Kandinsky. Touche une œuvre pour lancer son histoire.</p></div>
       <label class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="q" type="search" placeholder="Œuvre, artiste, musée…" aria-label="Rechercher une œuvre" autocomplete="off"></label>
     </div>
     <div class="chips" id="chips" role="group" aria-label="Filtrer par époque"></div>
@@ -239,7 +250,16 @@ footer{border-top:1px solid var(--line);padding:28px 0 calc(28px + env(safe-area
       </article>
     </div>
   </div></section>
-  <footer><div class="wrap">Prototype Art+. Images d’œuvres du domaine public via Wikimedia Commons. Photos de démo simulées pour tester le scanner.</div></footer>
+  <section class="band" id="hors-ligne"><div class="wrap">
+    <h2>Hors connexion</h2>
+    <p class="sub">Dans un musée, le réseau est souvent mauvais. Art+ fonctionne sans connexion : la reconnaissance se fait déjà sur ton appareil, il suffit d’y enregistrer les images.</p>
+    <div class="off" id="offline" data-state="idle">
+      <div class="offbar" id="offBar"><i></i></div>
+      <p id="offTxt">Préparation du mode hors connexion…</p>
+      <div class="offact"><button class="btn pri" id="offBtn" type="button">Télécharger les œuvres en HD</button><button class="btn" id="offDel" type="button" hidden>Libérer l’espace</button></div>
+    </div>
+  </div></section>
+  <footer><div class="wrap">Prototype Art+. Images d’œuvres du domaine public (sources Wikimedia Commons et musées, lien dans chaque histoire). Photos de démo simulées pour tester le scanner.</div></footer>
 </main>
 
 <div class="sheet" id="scan" role="dialog" aria-modal="true" aria-label="Scanner une œuvre">
@@ -285,7 +305,9 @@ footer{border-top:1px solid var(--line);padding:28px 0 calc(28px + env(safe-area
 
 <script src="catalog.js"></script>
 <script src="catalog2.js"></script>
+<script src="catalog3.js"></script>
 <script src="meta.js"></script>
 <script src="app.js"></script>
+<script src="offline.js"></script>
 </body>
 </html>
