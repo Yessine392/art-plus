@@ -2,7 +2,7 @@
    - « core » : l’application, le moteur de reconnaissance, les empreintes et les vignettes. Mis en cache à l’installation.
    - « media » : les images HD des œuvres. Téléchargées à la demande (bouton « Télécharger ») ou au fil des consultations.
    Les deux caches sont décrits par offline.json (généré par scripts/offline-manifest.mjs). */
-const VERSION = '1a2d0712f5'; // remplacé par scripts/offline-manifest.mjs
+const VERSION = 'f63255d374'; // remplacé par scripts/offline-manifest.mjs
 const CORE = 'artplus-core';
 const MEDIA = 'artplus-media';
 const FONTS = 'artplus-fonts';
