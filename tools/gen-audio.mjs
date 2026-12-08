@@ -26,7 +26,17 @@ const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
 for (const [, f] of html.matchAll(/<script src="(catalog[^"]*\.js)"><\/script>/g)) vm.runInContext(fs.readFileSync(path.join(ROOT, f), 'utf8'), ctx);
 const CATALOG = ctx.window.CATALOG;
 
-const clean = s => String(s || '').replace(/\s+/g, ' ').replace(/(\d)-(\d)/g, '$1 à $2').trim();
+// Normalisation pour la diction : siècles, chiffres romains, unités, abréviations.
+const ROM = { I: 1, V: 5, X: 10, L: 50 }, rom = r => [...r].reduce((a, c, i, t) => ROM[c] < (ROM[t[i + 1]] || 0) ? a - ROM[c] : a + ROM[c], 0);
+const ORD = ['', 'premier', 'deuxième', 'troisième', 'quatrième', 'cinquième', 'sixième', 'septième', 'huitième', 'neuvième', 'dixième', 'onzième', 'douzième', 'treizième', 'quatorzième', 'quinzième', 'seizième', 'dix-septième', 'dix-huitième', 'dix-neuvième', 'vingtième', 'vingt-et-unième'];
+const CARD = ['', 'premier', 'deux', 'trois', 'quatre', 'cinq', 'six', 'sept', 'huit', 'neuf', 'dix', 'onze', 'douze', 'treize', 'quatorze', 'quinze', 'seize'];
+const clean = s => String(s || '').replace(/\s+/g, ' ')
+  .replace(/\b([IVXL]+)(?:e|ème)\b/g, (m, r) => ORD[rom(r)] || m)
+  .replace(/\b([IVXL]+)er\b/g, (m, r) => rom(r) === 1 ? 'premier' : m)
+  .replace(/(\b[A-ZÉ][a-zéèëï]+ )([IVX]{1,4})\b(?![''’])/g, (m, n, r) => n + (CARD[rom(r)] || r))
+  .replace(/\bn°\s?/g, 'numéro ').replace(/av\. J\.-C\./g, 'avant Jésus-Christ').replace(/apr\. J\.-C\./g, 'après Jésus-Christ').replace(/J\.-C\./g, 'Jésus-Christ')
+  .replace(/(\d)\s?km\b/g, '$1 kilomètres').replace(/(\d)\s?cm\b/g, '$1 centimètres').replace(/(\d)\s?m\b/g, '$1 mètres').replace(/(\d)\s?kg\b/g, '$1 kilos')
+  .replace(/(\d)-(\d)/g, '$1 à $2').replace(/\s+·\s+/g, ', ').trim();
 const end = s => /[.!?…»]$/.test(s) ? s : s + '.';
 export function narration(w, s) {
   if (s.t === 'cover') return clean(`${end(w.title)} ${w.artist}, ${end(w.year)} ${w.hook}`);
@@ -40,7 +50,7 @@ async function tts(text, prev, next) {
     const r = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${VOICE}?output_format=${FORMAT}`, {
       method: 'POST', headers: { 'xi-api-key': KEY, 'content-type': 'application/json', accept: 'audio/mpeg' },
       body: JSON.stringify({ text, model_id: MODEL, previous_text: prev || undefined, next_text: next || undefined, language_code: MODEL.includes('multilingual_v2') ? undefined : 'fr',
-        voice_settings: { stability: 0.5, similarity_boost: 0.75, style: 0.15, use_speaker_boost: true, speed: 1.0 } })
+        voice_settings: { stability: 0.4, similarity_boost: 0.8, style: 0.3, use_speaker_boost: true, speed: 0.95 } })
     });
     if (r.ok) return Buffer.from(await r.arrayBuffer());
     const body = await r.text();
