@@ -11,7 +11,7 @@ const chapters = w => w.slides.filter(s => s.r).length;
 
 /* ---------- Collection ---------- */
 const grid = $('#grid'), q = $('#q'), chips = $('#chips');
-const ERAS = ['Renaissance', 'XVIIe siècle', 'Néoclassicisme et romantisme', 'Réalisme et impressionnisme', 'Vers l’art moderne', 'Estampes japonaises'];
+const ERAS = ['Renaissance', 'XVIIe siècle', 'XVIIIe siècle', 'Néoclassicisme et romantisme', 'Réalisme et impressionnisme', 'Vers l’art moderne', 'Estampes japonaises'];
 const startYear = w => +(String(w.year).match(/\d{4}/) || [9999])[0];
 const SORTED = [...C].sort((a, b) => startYear(a) - startYear(b));
 let era = '';

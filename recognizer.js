@@ -8,8 +8,8 @@
   const Q_MAX = 900;     // taille max de la photo analysée (px)
   const REF_MAX = 700;   // taille max des images de référence (px)
   const MIN_INLIERS = 15;
-  const REF_N = 450;     // points par œuvre de référence
-  const Q_N = 1000;      // points extraits de la photo
+  const REF_N = 300;     // points par œuvre de référence
+  const Q_N = 800;      // points extraits de la photo
 
   function toGray(cv, imageData, maxSide) {
     const rgba = cv.matFromImageData(imageData);
