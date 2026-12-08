@@ -141,6 +141,8 @@ footer{border-top:1px solid var(--line);padding:28px 0 calc(28px + env(safe-area
 .prog i{flex:1;height:3px;border-radius:2px;background:rgb(255 255 255/.32);overflow:hidden}
 .prog i::after{content:"";display:block;height:100%;width:0;background:#fff;transition:width .4s}
 .prog i.done::after,.prog i.cur::after{width:100%}
+.story.voice .prog i.cur::after{width:calc(var(--p,0)*100%);transition:width .25s linear}
+.snd .off,.snd[aria-pressed=true] .off{display:none}.snd[aria-pressed=false] .off{display:inline}.snd[aria-pressed=false] .on{display:none}
 .shd{display:flex;align-items:center;gap:10px;margin-top:10px}
 .shd img{width:34px;height:34px;border-radius:99px;object-fit:cover;border:1.5px solid #fff}
 .shd div{flex:1;line-height:1.2}
@@ -273,7 +275,7 @@ footer{border-top:1px solid var(--line);padding:28px 0 calc(28px + env(safe-area
     <div class="taps"><button id="tp" aria-label="Précédent"></button><button id="tn" aria-label="Suivant"></button></div>
     <div class="sbar">
       <div class="prog" id="prog"></div>
-      <div class="shd"><img id="av" alt=""><div><b id="stitle"></b><small id="sby"></small></div><button class="x" id="storyClose" aria-label="Fermer l’histoire"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+      <div class="shd"><img id="av" alt=""><div><b id="stitle"></b><small id="sby"></small></div><button class="x snd" id="snd" aria-label="Voix off" aria-pressed="true" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z"/><path class="on" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path class="off" d="M17 9l5 6M22 9l-5 6"/></svg></button><button class="x" id="storyClose" aria-label="Fermer l’histoire"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     </div>
     <div class="mini" id="mini"><img id="miniImg" alt=""><i id="miniBox"></i></div>
     <div class="track" id="track"></div>
