@@ -10,6 +10,8 @@
   const MIN_INLIERS = 15;
   const REF_N = 300;     // points par œuvre de référence
   const Q_N = 800;      // points extraits de la photo
+  const S1_N = 260;     // étape 1 : points de la photo comparés à tout le catalogue
+  const S1_K = 10;      // étape 1 : nombre d'œuvres candidates retenues
 
   function toGray(cv, imageData, maxSide) {
     const rgba = cv.matFromImageData(imageData);
@@ -87,18 +89,38 @@
       g.mat.delete();
       const pairs = refs.map(() => []);
       if (q.des.rows >= 8) {
+        // Étape 1 (tri rapide) : un échantillon des points de la photo contre tout le catalogue,
+        // pour ne garder que les quelques œuvres candidates.
+        const n1 = Math.min(q.des.rows, S1_N), step = q.des.rows / n1;
+        const q1 = new cv.Mat(n1, 32, cv.CV_8U), qi = [];
+        for (let i = 0; i < n1; i++) { const r = Math.floor(i * step); qi.push(r); q1.data.set(q.des.data.subarray(r * 32, r * 32 + 32), i * 32); }
+        const votes = new Float32Array(refs.length);
+        const mm1 = new cv.DMatchVectorVector();
+        bf.knnMatch(q1, big, mm1, 2);
+        for (let i = 0; i < mm1.size(); i++) {
+          const m = mm1.get(i);
+          if (m.size() < 2) continue;
+          const a = m.get(0), b = m.get(1);
+          if (a.distance < 0.85 * b.distance) votes[owner[a.trainIdx]] += 1;
+        }
+        mm1.delete(); q1.delete();
+        const cand = Array.from(votes.keys()).sort((a, b) => votes[b] - votes[a]).slice(0, Math.min(S1_K, refs.length));
+        // Étape 2 (précise) : tous les points de la photo, mais seulement contre les candidates.
+        const sub = new cv.MatVector(), own2 = [], loc2 = [];
+        cand.forEach(k => { sub.push_back(refs[k].des); for (let i = 0; i < refs[k].des.rows; i++) { own2.push(k); loc2.push(i); } });
+        const small = new cv.Mat(); cv.vconcat(sub, small); sub.delete();
         const mm = new cv.DMatchVectorVector();
-        bf.knnMatch(q.des, big, mm, 2);
+        bf.knnMatch(q.des, small, mm, 2);
         for (let i = 0; i < mm.size(); i++) {
           const m = mm.get(i);
           if (m.size() < 2) continue;
           const a = m.get(0), b = m.get(1);
           if (a.distance < 0.8 * b.distance) {
-            const k = owner[a.trainIdx], j = local[a.trainIdx], ref = refs[k];
+            const k = own2[a.trainIdx], j = loc2[a.trainIdx], ref = refs[k];
             pairs[k].push(q.pts[a.queryIdx * 2], q.pts[a.queryIdx * 2 + 1], ref.pts[j * 2], ref.pts[j * 2 + 1]);
           }
         }
-        mm.delete();
+        mm.delete(); small.delete();
       }
       q.des.delete();
       // Vote : on ne vérifie géométriquement que les 4 œuvres les plus citées

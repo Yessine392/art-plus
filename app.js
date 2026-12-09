@@ -14,19 +14,45 @@ const grid = $('#grid'), q = $('#q'), chips = $('#chips');
 const ERAS = ['Renaissance', 'XVIIe siècle', 'XVIIIe siècle', 'Néoclassicisme et romantisme', 'Réalisme et impressionnisme', 'Vers l’art moderne', 'Estampes japonaises'];
 const startYear = w => +(String(w.year).match(/\d{4}/) || [9999])[0];
 const SORTED = [...C].sort((a, b) => startYear(a) - startYear(b));
-let era = '';
-chips.innerHTML = [['', 'Toutes', C.length], ...ERAS.map(e => [e, e, C.filter(w => w.era === e).length])]
-  .map(([v, l, n]) => `<button data-era="${esc(v)}" aria-pressed="${v === era}">${esc(l)}<small>${n}</small></button>`).join('');
+let era = '', museum = '';
+/* Favoris et historique : stockés sur l'appareil (localStorage), rien n'est envoyé. */
+const store = {
+  get(k) { try { return JSON.parse(localStorage.getItem('artplus:' + k)) || []; } catch (e) { return []; } },
+  set(k, v) { try { localStorage.setItem('artplus:' + k, JSON.stringify(v)); } catch (e) {} }
+};
+let favs = store.get('favs').filter(byId), recent = store.get('recent').filter(byId);
+const HEART = '<svg viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>';
+function renderChips() {
+  chips.innerHTML = [['', 'Toutes', C.length], ['♥', '♥ Mes favoris', favs.length], ...ERAS.map(e => [e, e, C.filter(w => w.era === e).length])]
+    .map(([v, l, n]) => `<button data-era="${esc(v)}" aria-pressed="${v === era}">${esc(l)}<small>${n}</small></button>`).join('');
+}
+renderChips();
 chips.addEventListener('click', e => { const b = e.target.closest('[data-era]'); if (!b) return; era = b.dataset.era; chips.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); renderGrid(); });
-function renderGrid() {
+// Filtre « Je visite… » : musées classés par nombre d'œuvres
+const museums = Object.entries(C.reduce((m, w) => { const k = w.museum + ', ' + w.city; m[k] = (m[k] || 0) + 1; return m; }, {})).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'fr'));
+const msel = $('#museum');
+msel.innerHTML = `<option value="">Tous les musées (${museums.length})</option>` + museums.map(([m, n]) => `<option value="${esc(m)}">${esc(m)} · ${n}</option>`).join('');
+msel.addEventListener('change', () => { museum = msel.value; renderGrid(); });
+$('#rand').addEventListener('click', () => { const l = visible(); const w = (l.length ? l : C)[Math.floor(Math.random() * (l.length || C.length))]; location.hash = 'oeuvre-' + w.id; });
+function visible() {
   const t = norm(q.value.trim());
-  const list = SORTED.filter(w => (!era || w.era === era) && (!t || norm([w.title, w.artist, w.year, w.museum, w.city, w.era].join(' ')).includes(t)));
-  grid.innerHTML = list.map(w => `<button class="work" data-id="${esc(w.id)}"><div class="ph"><img src="img/thumb/${esc(w.id)}.jpg" alt="${esc(w.title)}" loading="lazy"><span class="chip">${chapters(w)} détails</span></div><h3>${esc(w.title)}</h3><p>${esc(w.artist)} · ${esc(w.year)}</p><p>${esc(w.museum)}, ${esc(w.city)}</p></button>`).join('');
+  return SORTED.filter(w => (!era || (era === '♥' ? favs.includes(w.id) : w.era === era)) && (!museum || w.museum + ', ' + w.city === museum) && (!t || norm([w.title, w.artist, w.year, w.museum, w.city, w.era].join(' ')).includes(t)));
+}
+function renderGrid() {
+  const list = visible();
+  grid.innerHTML = list.map(w => `<button class="work" data-id="${esc(w.id)}"><div class="ph"><img src="img/thumb/${esc(w.id)}.jpg" alt="${esc(w.title)}" loading="lazy"><span class="chip">${chapters(w)} détails</span>${favs.includes(w.id) ? `<span class="heart" aria-label="Favori">${HEART}</span>` : ''}</div><h3>${esc(w.title)}</h3><p>${esc(w.artist)} · ${esc(w.year)}</p><p>${esc(w.museum)}, ${esc(w.city)}</p></button>`).join('');
+  $('#empty').textContent = era === '♥' && !favs.length ? 'Pas encore de favori. Touche le cœur en haut d’une histoire pour la garder ici.' : 'Aucune œuvre ne correspond. Essaie « Louvre », « Van Gogh » ou « 1830 ».';
   $('#empty').style.display = list.length ? 'none' : 'block';
 }
+function renderRecent() {
+  $('#recent').hidden = !recent.length;
+  $('#rrow').innerHTML = recent.map(id => { const w = byId(id); return `<button data-id="${esc(id)}"><img src="img/thumb/${esc(id)}.jpg" alt=""><span>${esc(w.title)}</span></button>`; }).join('');
+}
+$('#rrow').addEventListener('click', e => { const b = e.target.closest('[data-id]'); if (b) location.hash = 'oeuvre-' + b.dataset.id; });
 q.addEventListener('input', renderGrid);
 grid.addEventListener('click', e => { const b = e.target.closest('.work'); if (b) location.hash = 'oeuvre-' + b.dataset.id; });
-renderGrid();
+renderGrid(); renderRecent();
+function toast(msg) { let t = $('.toast'); if (!t) { t = document.createElement('div'); t.className = 'toast'; t.setAttribute('role', 'status'); document.body.appendChild(t); } t.textContent = msg; t.classList.add('on'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('on'), 2200); }
 
 /* ---------- Moteur de vision (worker, repli sur le fil principal) ---------- */
 const engine = {
@@ -220,6 +246,8 @@ function openStory(id) {
   pic.src = `img/thumb/${id}.jpg`;
   const full = new Image(); full.onload = () => { if (W === w) pic.src = full.src; }; full.src = `img/${id}.jpg`;
   $('#av').src = `img/thumb/${id}.jpg`; $('#miniImg').src = `img/thumb/${id}.jpg`;
+  recent = [id, ...recent.filter(x => x !== id)].slice(0, 8); store.set('recent', recent); renderRecent();
+  $('#favBtn').setAttribute('aria-pressed', favs.includes(id));
   $('#stitle').textContent = w.title; $('#sby').textContent = `${w.artist} · ${w.year}`;
   prog.innerHTML = w.slides.map(() => '<i></i>').join('');
   let n = 0; track.innerHTML = w.slides.map(s => capHTML(w, s, s.r ? ++n : n)).join('');
@@ -272,6 +300,20 @@ $('#prev').addEventListener('click', () => go(cur - 1));
 $('#next').addEventListener('click', () => go(cur + 1));
 story.addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (b) go(+b.dataset.go); });
 $('#storyClose').addEventListener('click', () => { location.hash = 'collection'; });
+$('#favBtn').addEventListener('click', () => {
+  if (!W) return; const on = !favs.includes(W.id);
+  favs = on ? [W.id, ...favs] : favs.filter(x => x !== W.id); store.set('favs', favs);
+  $('#favBtn').setAttribute('aria-pressed', on); renderChips(); renderGrid();
+  toast(on ? 'Ajoutée à tes favoris' : 'Retirée de tes favoris');
+});
+$('#shareBtn').addEventListener('click', async () => {
+  if (!W) return;
+  const url = location.origin + location.pathname + '#oeuvre-' + W.id, text = `${W.title}, ${W.artist} : ${W.hook}`;
+  try {
+    if (navigator.share) await navigator.share({ title: W.title + ' · Art+', text, url });
+    else { await navigator.clipboard.writeText(text + ' ' + url); toast('Lien copié'); }
+  } catch (e) { if (e && e.name !== 'AbortError') toast('Partage impossible'); }
+});
 const frameRO = new ResizeObserver(() => { if (W) { track.scrollLeft = cur * track.clientWidth; apply(cur, true); } });
 frameRO.observe(frame);
 document.addEventListener('keydown', e => {
