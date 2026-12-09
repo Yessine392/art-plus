@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Art+ · Scanner un tableau</title>
-<meta name="claude:search" content="Art+ est une application web qui reconnaît parmi 100 chefs-d’œuvre un tableau photographié, sans intelligence artificielle, grâce à la vision par ordinateur classique, puis raconte son histoire en slides façon stories Instagram avec des zooms animés sur les détails. On scanne une œuvre ou on choisit dans la collection, puis on fait défiler les slides. Interface sombre et immersive, typographie serif élégante, accents vermillon.">
+<meta name="claude:search" content="Art+ est une application web qui reconnaît parmi 205 chefs-d’œuvre un tableau photographié, sans intelligence artificielle, grâce à la vision par ordinateur classique, puis raconte son histoire en slides façon stories Instagram avec des zooms animés sur les détails. On scanne une œuvre ou on choisit dans la collection, puis on fait défiler les slides. Interface sombre et immersive, typographie serif élégante, accents vermillon.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b0b0d">
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-512.png">
@@ -74,6 +74,19 @@ h2{font:400 clamp(32px,4.4vw,48px)/1.05 var(--serif);letter-spacing:-.01em;margi
 .work .chip{position:absolute;left:10px;top:10px;background:rgb(0 0 0/.6);color:#fff;font-size:13px;font-weight:600;padding:5px 10px;border-radius:99px;backdrop-filter:blur(6px)}
 .work h3{font:400 24px/1.1 var(--serif);margin:12px 0 2px}
 .work p{margin:0;color:var(--mute);font-size:14px}
+.tools{display:flex;gap:8px;align-items:center;flex:0 1 auto}
+.tools select{min-height:48px;max-width:230px;border-radius:99px;border:1px solid var(--line);background:var(--card);color:inherit;padding:0 14px;font-size:15px}
+.btn.sm{min-height:48px;padding:0 16px}
+.recent{margin:-6px 0 18px}.recent .k{margin:0 0 8px;font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
+.rrow{display:flex;gap:10px;overflow-x:auto;scrollbar-width:none}.rrow::-webkit-scrollbar{display:none}
+.rrow button{all:unset;cursor:pointer;flex:none;display:flex;gap:10px;align-items:center;padding:6px 14px 6px 6px;border:1px solid var(--line);border-radius:99px;max-width:260px}
+.rrow img{width:36px;height:36px;border-radius:99px;object-fit:cover}.rrow span{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.work .heart{position:absolute;right:10px;top:10px;width:30px;height:30px;border-radius:99px;background:rgb(0 0 0/.6);color:var(--acc);display:grid;place-items:center;backdrop-filter:blur(6px)}
+.work .heart svg{width:16px;height:16px;fill:currentColor}
+.shd .x{width:40px;height:40px}.shd .x svg{width:20px;height:20px}
+.fav svg{fill:none}.fav[aria-pressed=true]{color:var(--acc)}.fav[aria-pressed=true] svg{fill:currentColor}
+.toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:99px;font-size:15px;z-index:99;opacity:0;transition:opacity .3s;pointer-events:none}.toast.on{opacity:1}
+@media(max-width:600px){.tools{width:100%}.tools select{flex:1;max-width:none}.search{flex:1 1 100%}}
 .chips{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 18px;margin:-4px 0 6px;scrollbar-width:none}.chips::-webkit-scrollbar{display:none}
 .chips button{flex:none;min-height:40px;padding:0 16px;border-radius:99px;border:1px solid var(--line);background:transparent;font-weight:500;font-size:15px;white-space:nowrap}
 .chips button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
@@ -220,9 +233,11 @@ footer{border-top:1px solid var(--line);padding:28px 0 calc(28px + env(safe-area
 
   <section class="band" id="collection"><div class="wrap">
     <div class="bar">
-      <div><h2>La collection</h2><p class="sub" style="margin:0" id="count">100 chefs-d’œuvre déjà racontés, de Giotto à Kandinsky. Touche une œuvre pour lancer son histoire.</p></div>
+      <div><h2>La collection</h2><p class="sub" style="margin:0" id="count">205 chefs-d’œuvre déjà racontés, de Giotto à Mondrian. Touche une œuvre pour lancer son histoire.</p></div>
+      <div class="tools"><select id="museum" aria-label="Filtrer par musée"></select><button class="btn sm" id="rand" type="button">Au hasard</button></div>
       <label class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="q" type="search" placeholder="Œuvre, artiste, musée…" aria-label="Rechercher une œuvre" autocomplete="off"></label>
     </div>
+    <div class="recent" id="recent" hidden><p class="k">Reprendre</p><div class="rrow" id="rrow"></div></div>
     <div class="chips" id="chips" role="group" aria-label="Filtrer par époque"></div>
     <div class="grid" id="grid"></div>
     <p class="empty" id="empty">Aucune œuvre ne correspond. Essaie « Louvre », « Van Gogh » ou « 1830 ».</p>
@@ -294,7 +309,7 @@ footer{border-top:1px solid var(--line);padding:28px 0 calc(28px + env(safe-area
     <div class="taps"><button id="tp" aria-label="Précédent"></button><button id="tn" aria-label="Suivant"></button></div>
     <div class="sbar">
       <div class="prog" id="prog"></div>
-      <div class="shd"><img id="av" alt=""><div><b id="stitle"></b><small id="sby"></small></div><button class="x" id="storyClose" aria-label="Fermer l’histoire"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+      <div class="shd"><img id="av" alt=""><div><b id="stitle"></b><small id="sby"></small></div><button class="x fav" id="favBtn" aria-pressed="false" aria-label="Ajouter aux favoris"><svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg></button><button class="x" id="shareBtn" aria-label="Partager cette œuvre"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg></button><button class="x" id="storyClose" aria-label="Fermer l’histoire"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     </div>
     <div class="mini" id="mini"><img id="miniImg" alt=""><i id="miniBox"></i></div>
     <div class="track" id="track"></div>
@@ -305,6 +320,7 @@ footer{border-top:1px solid var(--line);padding:28px 0 calc(28px + env(safe-area
 <script src="catalog.js"></script>
 <script src="catalog2.js"></script>
 <script src="catalog3.js"></script>
+<script src="catalog4.js"></script>
 <script src="meta.js"></script>
 <script src="app.js"></script>
 <script src="offline.js"></script>
