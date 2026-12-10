@@ -2,15 +2,15 @@
 
 Application web statique (PWA) : on photographie un tableau, il est reconnu **sans IA** (OpenCV.js, empreintes ORB + homographie, tout se passe dans le navigateur), puis son histoire s'affiche en slides façon stories, avec des zooms sur les détails.
 
-La reconnaissance se fait en deux temps : un échantillon de 260 points de la photo est comparé à tout le catalogue pour retenir 10 œuvres candidates, puis tous les points sont comparés à ces candidates seulement, avant la vérification géométrique (RANSAC). Environ 1 s par photo à 409 œuvres (tests : 1 257 photos simulées sur 1 260 reconnues, 37 œuvres hors catalogue toutes rejetées).
+La reconnaissance se fait en deux temps. Étape 1 : les 800 points de la photo sont cherchés dans un index par hachage (chaque empreinte ORB de 256 bits est découpée en 16 morceaux de 16 bits ; seules les empreintes qui partagent un morceau sont comparées en distance de Hamming), ce qui désigne 10 œuvres candidates. Étape 2 : appariement complet avec ces candidates seulement, puis vérification géométrique (RANSAC). Environ 0,2 s par photo à 1 009 œuvres, contre 1,1 s à 409 avec l’ancienne méthode. Tests : 3 027 photos simulées sur 3 028 reconnues (seul un gros plan sur le Mondrian, presque sans détails, échoue), 150 photos de tableaux hors catalogue toutes rejetées.
 
-- 409 œuvres, 2 869 slides (`catalog.js` à `catalog5.js`)
+- 1 009 œuvres, 6 471 slides dont 4 453 zooms, 115 musées (`catalog.js` à `catalog6.js`)
 - Empreintes précalculées : `refs.json`
 - Aucune étape de build : déployer le dossier tel quel (Vercel : Framework « Other », pas de build command).
 
 ## Mode hors connexion
 
-- `sw.js` (service worker) met en cache l’application, le moteur OpenCV, les empreintes et les vignettes dès la première visite (~42 Mo).
-- La section « Hors connexion » permet de télécharger les images HD (~175 Mo) et, quand elles existent, les voix off (`audio/`).
+- `sw.js` (service worker) met en cache l’application, le moteur OpenCV, les empreintes et les vignettes dès la première visite (~82 Mo).
+- La section « Hors connexion » permet de télécharger les images HD (~234 Mo) et, quand elles existent, les voix off (`audio/`).
 - Après tout ajout d’œuvres, d’images ou d’audio : `node scripts/offline-manifest.mjs` (régénère `offline.json` et la version du service worker), puis recalculer `refs.json`.
 - Le même code servira dans l’application native (Capacitor ou équivalent) : tout fonctionne déjà sans serveur.

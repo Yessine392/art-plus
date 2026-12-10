@@ -52,7 +52,7 @@ window.CATALOG.push(
   ]
 },
 {
-  id: 'caravaggio-medusa', title: 'Méduse', artist: 'Le Caravage', year: 'vers 1597-1598',
+  id: 'caravaggio-medusa', title: 'Méduse', artist: 'Caravage', year: 'vers 1597-1598',
   medium: 'Huile sur toile montée sur bouclier en bois', size: 'environ 60 × 55 cm', museum: 'Galerie des Offices', city: 'Florence',
   hook: 'Un bouclier qui crie.',
   slides: [
@@ -68,7 +68,7 @@ window.CATALOG.push(
   ]
 },
 {
-  id: 'caravaggio-supper-emmaus', title: 'Le Souper à Emmaüs', artist: 'Le Caravage', year: '1601',
+  id: 'caravaggio-supper-emmaus', title: 'Le Souper à Emmaüs', artist: 'Caravage', year: '1601',
   medium: 'Huile sur toile', size: '141 × 196,2 cm', museum: 'National Gallery', city: 'Londres',
   hook: 'Le moment exact où deux hommes réalisent qu’ils dînent avec un mort.',
   slides: [

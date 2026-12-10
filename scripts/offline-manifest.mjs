@@ -5,7 +5,7 @@ import { createHash } from 'node:crypto';
 const root = new URL('..', import.meta.url).pathname;
 const size = f => statSync(root + f).size;
 const list = d => readdirSync(root + d).filter(f => /\.(jpe?g|png|webp)$/i.test(f)).sort().map(f => d + '/' + f);
-const core = ['index.html', 'app.js', 'offline.js', 'catalog.js', 'catalog2.js', 'catalog3.js', 'catalog4.js', 'catalog5.js', 'meta.js', 'recognizer.js',
+const core = ['index.html', 'app.js', 'offline.js', 'catalog.js', 'catalog2.js', 'catalog3.js', 'catalog4.js', 'catalog5.js', 'catalog6.js', 'meta.js', 'recognizer.js',
   'worker.js', 'refs.json', 'vendor/opencv.js', 'manifest.webmanifest', 'icon-512.png', ...list('img/hero'), ...list('demo'), ...list('img/thumb')];
 // Voix off (si présentes) : audio/manifest.json dans le cœur, les MP3 dans le pack téléchargeable
 const hasAudio = existsSync(root + 'audio/manifest.json');

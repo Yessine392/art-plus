@@ -10,7 +10,9 @@
   const MIN_INLIERS = 15;
   const REF_N = 300;     // points par œuvre de référence
   const Q_N = 800;      // points extraits de la photo
-  const S1_N = 260;     // étape 1 : points de la photo comparés à tout le catalogue
+  const TABLES = 16;    // étape 1 : tables de hachage (morceaux de 16 bits)
+  const S1_MAXD = 64;   // étape 1 : distance de Hamming maximale pour voter
+  const S1_RATIO = 0.85; // étape 1 : test du ratio (meilleure œuvre contre la suivante)
   const S1_K = 10;      // étape 1 : nombre d'œuvres candidates retenues
 
   function toGray(cv, imageData, maxSide) {
@@ -49,14 +51,52 @@
       refs.push({ id, ...f });
     }
 
-    // Index global : tous les descripteurs du catalogue dans une seule matrice.
-    // Un seul appariement par photo, puis vote par œuvre et vérification géométrique des meilleures.
-    let big = null, owner = null, local = null;
+    // Étape 1 : index par hachage (multi-index hashing) en JavaScript pur.
+    // Chaque descripteur ORB (256 bits) est découpé en 16 morceaux de 16 bits ; deux descripteurs proches
+    // partagent presque toujours au moins un morceau identique. On ne compare donc en distance de Hamming
+    // que les descripteurs qui tombent dans les mêmes cases : rapide et léger, même avec des milliers d'œuvres.
+    let idx = null;
     function buildIndex() {
-      if (big) big.delete();
-      const all = new cv.MatVector(); owner = []; local = [];
-      refs.forEach((r, k) => { all.push_back(r.des); for (let i = 0; i < r.des.rows; i++) { owner.push(k); local.push(i); } });
-      big = new cv.Mat(); cv.vconcat(all, big); all.delete();
+      let n = 0; for (const r of refs) n += r.des.rows;
+      const D = new Uint32Array(n * 8), owner = new Uint16Array(n);
+      let o = 0;
+      refs.forEach((r, k) => {
+        const u8 = r.des.data; const v = new DataView(u8.buffer, u8.byteOffset, u8.byteLength);
+        for (let i = 0; i < r.des.rows; i++, o++) { owner[o] = k; for (let w = 0; w < 8; w++) D[o * 8 + w] = v.getUint32(i * 32 + w * 4, true); }
+      });
+      const off = [], ent = [];
+      for (let t = 0; t < TABLES; t++) {
+        const w = t >> 1, sh = (t & 1) * 16;
+        const cnt = new Uint32Array(65537);
+        for (let i = 0; i < n; i++) cnt[((D[i * 8 + w] >>> sh) & 0xffff) + 1]++;
+        for (let c = 1; c <= 65536; c++) cnt[c] += cnt[c - 1];
+        const e = new Uint32Array(n), pos = cnt.slice(0, 65536);
+        for (let i = 0; i < n; i++) e[pos[(D[i * 8 + w] >>> sh) & 0xffff]++] = i;
+        off.push(cnt); ent.push(e);
+      }
+      idx = { n, D, owner, off, ent, stamp: new Uint32Array(n), tick: 0 };
+    }
+    function pop(x) { x -= (x >>> 1) & 0x55555555; x = (x & 0x33333333) + ((x >>> 2) & 0x33333333); return (((x + (x >>> 4)) & 0x0f0f0f0f) * 0x01010101) >>> 24; }
+    function stage1(qd, nq) {
+      const { D, owner, off, ent, stamp } = idx;
+      const votes = new Float32Array(refs.length), q = new Uint32Array(8);
+      const v = new DataView(qd.buffer, qd.byteOffset, qd.byteLength);
+      for (let i = 0; i < nq; i++) {
+        for (let w = 0; w < 8; w++) q[w] = v.getUint32(i * 32 + w * 4, true);
+        const tk = ++idx.tick; let b1 = 999, b2 = 999, k1 = -1;
+        for (let t = 0; t < TABLES; t++) {
+          const key = (q[t >> 1] >>> ((t & 1) * 16)) & 0xffff, e = ent[t], end = off[t][key + 1];
+          for (let p = off[t][key]; p < end; p++) {
+            const j = e[p]; if (stamp[j] === tk) continue; stamp[j] = tk;
+            const b = j * 8;
+            const d = pop(q[0] ^ D[b]) + pop(q[1] ^ D[b + 1]) + pop(q[2] ^ D[b + 2]) + pop(q[3] ^ D[b + 3]) +
+              pop(q[4] ^ D[b + 4]) + pop(q[5] ^ D[b + 5]) + pop(q[6] ^ D[b + 6]) + pop(q[7] ^ D[b + 7]);
+            if (d < b1) { if (owner[j] !== k1) b2 = b1; b1 = d; k1 = owner[j]; } else if (d < b2 && owner[j] !== k1) b2 = d;
+          }
+        }
+        if (k1 >= 0 && b1 <= S1_MAXD && b1 < S1_RATIO * b2) votes[k1] += 1;
+      }
+      return votes;
     }
 
     function verify(q, ref, pairs) {
@@ -83,27 +123,15 @@
 
     function identify(imageData) {
       const t0 = Date.now();
-      if (!big || owner.length !== refs.reduce((a, r) => a + r.des.rows, 0)) buildIndex();
+      if (!idx || idx.n !== refs.reduce((a, r) => a + r.des.rows, 0)) buildIndex();
       const g = toGray(cv, imageData, Q_MAX);
       const q = features(cv, g.mat, Q_N);
       g.mat.delete();
       const pairs = refs.map(() => []);
       if (q.des.rows >= 8) {
-        // Étape 1 (tri rapide) : un échantillon des points de la photo contre tout le catalogue,
+        // Étape 1 (tri rapide) : tous les points de la photo contre l'index par hachage du catalogue,
         // pour ne garder que les quelques œuvres candidates.
-        const n1 = Math.min(q.des.rows, S1_N), step = q.des.rows / n1;
-        const q1 = new cv.Mat(n1, 32, cv.CV_8U), qi = [];
-        for (let i = 0; i < n1; i++) { const r = Math.floor(i * step); qi.push(r); q1.data.set(q.des.data.subarray(r * 32, r * 32 + 32), i * 32); }
-        const votes = new Float32Array(refs.length);
-        const mm1 = new cv.DMatchVectorVector();
-        bf.knnMatch(q1, big, mm1, 2);
-        for (let i = 0; i < mm1.size(); i++) {
-          const m = mm1.get(i);
-          if (m.size() < 2) continue;
-          const a = m.get(0), b = m.get(1);
-          if (a.distance < 0.85 * b.distance) votes[owner[a.trainIdx]] += 1;
-        }
-        mm1.delete(); q1.delete();
+        const votes = stage1(q.des.data, q.des.rows);
         const cand = Array.from(votes.keys()).sort((a, b) => votes[b] - votes[a]).slice(0, Math.min(S1_K, refs.length));
         // Étape 2 (précise) : tous les points de la photo, mais seulement contre les candidates.
         const sub = new cv.MatVector(), own2 = [], loc2 = [];
