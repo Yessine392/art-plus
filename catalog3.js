@@ -142,7 +142,7 @@ window.CATALOG.push(
   ]
 },
 {
-  id: 'caravaggio-calling-matthew', title: 'La Vocation de saint Matthieu', artist: 'Le Caravage', year: '1599-1600',
+  id: 'caravaggio-calling-matthew', title: 'La Vocation de saint Matthieu', artist: 'Caravage', year: '1599-1600',
   medium: 'Huile sur toile', size: '322 × 340 cm', museum: 'Église Saint-Louis-des-Français', city: 'Rome',
   hook: 'Un rayon de lumière traverse une taverne et change une vie.',
   slides: [
@@ -598,7 +598,7 @@ window.CATALOG.push(
   ]
 },
 {
-  id: 'turner-rain-steam-speed', title: 'Pluie, vapeur et vitesse', artist: 'William Turner', year: '1844',
+  id: 'turner-rain-steam-speed', title: 'Pluie, vapeur et vitesse', artist: 'J. M. W. Turner', year: '1844',
   medium: 'Huile sur toile', size: '91 × 121,8 cm', museum: 'National Gallery', city: 'Londres',
   hook: 'Une locomotive fonce vers nous dans la tempête : la modernité entre dans la peinture.',
   slides: [

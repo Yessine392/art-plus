@@ -148,7 +148,7 @@ window.CATALOG.push(
   ]
 },
 {
-  id: 'caravaggio-bacchus', title: 'Bacchus', artist: 'Le Caravage', year: 'vers 1596',
+  id: 'caravaggio-bacchus', title: 'Bacchus', artist: 'Caravage', year: 'vers 1596',
   medium: 'Huile sur toile', size: '95 × 85 cm', museum: 'Galerie des Offices', city: 'Florence',
   hook: 'Un dieu du vin aux ongles sales… et un autoportrait minuscule caché dans la carafe.',
   slides: [
@@ -163,7 +163,7 @@ window.CATALOG.push(
   ]
 },
 {
-  id: 'caravaggio-cardsharps', title: 'Les Tricheurs', artist: 'Le Caravage', year: 'vers 1594',
+  id: 'caravaggio-cardsharps', title: 'Les Tricheurs', artist: 'Caravage', year: 'vers 1594',
   medium: 'Huile sur toile', size: '94,2 × 130,9 cm', museum: 'Kimbell Art Museum', city: 'Fort Worth (Texas)',
   hook: 'Une partie de cartes truquée, comme un film d’arnaque.',
   slides: [
