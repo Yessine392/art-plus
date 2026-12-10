@@ -8,6 +8,17 @@ La reconnaissance se fait en deux temps. Étape 1 : les 800 points de la photo s
 - Empreintes précalculées : `refs.json`
 - Aucune étape de build : déployer le dossier tel quel (Vercel : Framework « Other », pas de build command).
 
+## Voix off
+
+Chaque slide a une piste MP3 dans `audio/<id>/<n>.mp3`, générée **hors ligne** avec ElevenLabs (l'app ne fait que lire des fichiers). `audio/manifest.json` liste les pistes disponibles ; une œuvre sans pistes complètes n'affiche pas le bouton son.
+
+```
+ELEVENLABS_API_KEY=... node tools/gen-audio.mjs --voice <voice_id>   # incrémental, puis node scripts/offline-manifest.mjs
+node tools/gen-audio.mjs --dry                                      # compte les caractères à générer
+```
+
+Le script ne régénère que les slides nouvelles ou dont le texte a changé : après ajout d'œuvres, il suffit de le relancer.
+
 ## Mode hors connexion
 
 - `sw.js` (service worker) met en cache l’application, le moteur OpenCV, les empreintes et les vignettes dès la première visite (~82 Mo).
